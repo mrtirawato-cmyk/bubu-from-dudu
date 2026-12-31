@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - site-production.zip
+      - upload-parts/**
   workflow_dispatch:
 
 permissions:
@@ -24,19 +24,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f site-production.zip
+          test -f upload-parts/site-core.zip
+          test -f upload-parts/site-photos.zip
+          test -f upload-parts/site-videos.zip
           rm -rf /tmp/bubu-production
           mkdir -p /tmp/bubu-production
-          unzip -q site-production.zip -d /tmp/bubu-production
+          for archive in upload-parts/site-core.zip upload-parts/site-photos.zip upload-parts/site-videos.zip; do
+            unzip -oq "$archive" -d /tmp/bubu-production
+          done
           test -f /tmp/bubu-production/index.html
           test -f /tmp/bubu-production/README.txt
-          test -d /tmp/bubu-production/media/photos
-          test -d /tmp/bubu-production/media/videos
+          test -f /tmp/bubu-production/media/nine-memories.webp
+          test "$(find /tmp/bubu-production/media/photos -maxdepth 1 -type f | wc -l)" -eq 32
+          test "$(find /tmp/bubu-production/media/videos -maxdepth 1 -type f | wc -l)" -eq 15
           cp /tmp/bubu-production/index.html ./index.html
           cp /tmp/bubu-production/README.txt ./README.txt
           mkdir -p media
           cp -a /tmp/bubu-production/media/. ./media/
-          rm site-production.zip
+          rm -rf upload-parts
 
       - name: Commit extracted website files
         shell: bash
