@@ -1,0 +1,53 @@
+name: Import Bubu production package
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - site-production.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract production website files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f site-production.zip
+          rm -rf /tmp/bubu-production
+          mkdir -p /tmp/bubu-production
+          unzip -q site-production.zip -d /tmp/bubu-production
+          test -f /tmp/bubu-production/index.html
+          test -f /tmp/bubu-production/README.txt
+          test -d /tmp/bubu-production/media/photos
+          test -d /tmp/bubu-production/media/videos
+          cp /tmp/bubu-production/index.html ./index.html
+          cp /tmp/bubu-production/README.txt ./README.txt
+          mkdir -p media
+          cp -a /tmp/bubu-production/media/. ./media/
+          rm site-production.zip
+
+      - name: Commit extracted website files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html README.txt media site-production.zip
+          if git diff --cached --quiet; then
+            echo 'No file changes to commit.'
+            exit 0
+          fi
+          git commit -m 'Import Bubu production website assets'
+          git push origin HEAD:main
